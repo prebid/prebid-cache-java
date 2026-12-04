@@ -6,6 +6,7 @@ spring.main.banner-mode: "off"
 api.cache-path: /cache
 api.storage-path: /storage
 api.api-key: API_KEY
+api.sandbox-xml-responses: true
 server.port: 8080
 server.compression.enabled: true
 server.max-http-request-header-size: 16KB
