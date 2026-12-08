@@ -35,13 +35,16 @@ class PrebidCacheApi(
     suspend fun postCache(
         requestObject: RequestObject,
         secondaryCache: String? = null,
-        apiKey: String? = null
+        apiKey: String? = null,
+        userKeyPathVariable: String? = null,
+        userKeyQueryParameter: String? = null,
+        userKeyHeader: String? = null
     ): ResponseObject =
         post(
-            endpoint = CACHE_ENDPOINT,
+            endpoint = "$CACHE_ENDPOINT/$userKeyPathVariable",
             requestObject = requestObject,
-            parameters = mapOf(SECONDARY_CACHE_QUERY_PARAMETER to secondaryCache),
-            headers = mapOf(API_KEY_PARAMETER to apiKey)
+            parameters = mapOf(SECONDARY_CACHE_QUERY_PARAMETER to secondaryCache, USER_KEY_PARAMETER to userKeyQueryParameter),
+            headers = mapOf(API_KEY_PARAMETER to apiKey, USER_KEY_PARAMETER to userKeyHeader),
         ).body()
 
     suspend fun getStorageCache(
@@ -121,6 +124,7 @@ class PrebidCacheApi(
 
         private const val STORAGE_ENDPOINT = "/storage"
         private const val API_KEY_PARAMETER = "x-pbc-api-key"
+        private const val USER_KEY_PARAMETER = "x-pbc-user-key"
         private const val KEY_PARAMETER = "k"
         private const val APPLICATION_PARAMETER = "a"
     }
