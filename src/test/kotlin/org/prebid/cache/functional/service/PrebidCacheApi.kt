@@ -41,7 +41,7 @@ class PrebidCacheApi(
         userKeyHeader: String? = null
     ): ResponseObject =
         post(
-            endpoint = "$CACHE_ENDPOINT/$userKeyPathVariable",
+            endpoint = if (!userKeyPathVariable.isNullOrBlank()) "$CACHE_ENDPOINT/$userKeyPathVariable" else CACHE_ENDPOINT,
             requestObject = requestObject,
             parameters = mapOf(SECONDARY_CACHE_QUERY_PARAMETER to secondaryCache, USER_KEY_PARAMETER to userKeyQueryParameter),
             headers = mapOf(API_KEY_PARAMETER to apiKey, USER_KEY_PARAMETER to userKeyHeader),

@@ -18,7 +18,7 @@ class PrebidCacheContainerConfig(
         cacheWriteSecured: Boolean = false,
         externalUuidSecured: Boolean = false,
         apiKey: String? = null,
-        userKeys: String? = null
+        userKeys: Map<String, String>? = null
     ): Map<String, String> =
         getBaseConfig(allowExternalUuid, cacheWriteSecured, apiKey, userKeys, externalUuidSecured) + getRedisConfig()
 
@@ -106,7 +106,7 @@ class PrebidCacheContainerConfig(
         allowExternalUuid: Boolean,
         cacheWriteSecured: Boolean = false,
         apiKey: String? = null,
-        userKeys: String? = null,
+        userKeys: Map<String, String>? = null,
         externalUuidSecured: Boolean? = null,
         endpoint: String = "/storage"
     ): Map<String, String> =
@@ -124,13 +124,15 @@ class PrebidCacheContainerConfig(
     private fun getApiConfig(
         endpoint: String,
         apiKey: String? = null,
-        userKeys: String? = null,
+        userKeys: Map<String, String>? = null,
         externalUuidSecured: Boolean? = null,
         allowPublicWrite: Boolean? = null
     ): Map<String, String> = buildMap {
         put("api.storage-path", endpoint)
         apiKey?.let { put("api.api-key", it) }
-        userKeys?.let { put("api.user-keys", it) }
+        userKeys?.forEach { (key, value) ->
+            put("api.user-keys[$value]", key)
+        }
         externalUuidSecured?.let { put("api.external-u-u-i-d-secured", it.toString()) }
         allowPublicWrite?.let { put("api.cache-write-secured", it.toString()) }
     }

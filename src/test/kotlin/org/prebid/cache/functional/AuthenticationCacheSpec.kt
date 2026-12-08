@@ -25,9 +25,7 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = false,
-                apiKey = getRandomString()
-            )
-        )
+                apiKey = getRandomString()))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -370,7 +368,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"))
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -407,7 +406,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"))
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -444,7 +444,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"))
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -481,7 +482,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"))
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -509,7 +511,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"))
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -537,9 +540,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"
-            )
-        )
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -567,9 +569,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"
-            )
-        )
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -597,9 +598,8 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"
-            )
-        )
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -628,9 +628,8 @@ class AuthenticationCacheSpec : ShouldSpec({
                 allowExternalUuid = true,
                 externalUuidSecured = true,
                 cacheWriteSecured = true,
-                userKeys = "{$userKey: '${getRandomString()}'}"
-            )
-        )
+                apiKey = getRandomString(),
+                userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with set payload transfer key
         val requestObject = RequestObject.getDefaultJsonRequestObject().apply { puts[0].key = getRandomUuid() }
@@ -647,7 +646,7 @@ class AuthenticationCacheSpec : ShouldSpec({
         // then: Unauthorized exception is thrown
         assertSoftly {
             exception.statusCode shouldBe UNAUTHORIZED.value()
-            exception.responseBody should beEmpty()
+            exception.responseBody shouldContain "\"message\":\"Prebid cache host forbids specifying UUID in request by unauthorized users.\""
         }
     }
 })
