@@ -25,7 +25,9 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = false,
-                apiKey = getRandomString()))
+                apiKey = getRandomString()
+            )
+        )
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
@@ -368,7 +370,6 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
@@ -378,47 +379,7 @@ class AuthenticationCacheSpec : ShouldSpec({
         // when: POST cache endpoint is called with x-pbc-user-key header
         val postResponse = prebidCacheApi.postCache(
             requestObject,
-            userKeyHeader = userKey,
-            userKeyPathVariable = null,
-            userKeyQueryParameter = null)
-
-        // when: GET cache endpoint is called
-        val getCacheResponse = BaseSpec.getPrebidCacheApi().getCache(postResponse.responses[0].uuid)
-
-        // then: response content type is the same as request object type
-        getCacheResponse.contentType()?.contentType shouldBe "application"
-        getCacheResponse.contentType()?.contentSubtype shouldBe requestObject.puts[0].type.getValue()
-
-        // and: transfer value is returned
-        val responseTransferValue = objectMapper.readValue(getCacheResponse.bodyAsText(), TransferValue::class.java)
-
-        assertSoftly {
-            responseTransferValue.adm shouldBe requestTransferValue.adm
-            responseTransferValue.width shouldBe requestTransferValue.width
-            responseTransferValue.height shouldBe requestTransferValue.height
-        }
-    }
-
-    should("should save JSON transfer value with user-key path variable when cache-write-secured is enabled") {
-        // given: Prebid Cache with api.cache-write-secured=true property and userKeys
-        val userKey = getRandomString()
-        val prebidCacheApi = BaseSpec.getPrebidCacheApi(
-            prebidCacheConfig.getBaseRedisConfig(
-                allowExternalUuid = true,
-                cacheWriteSecured = true,
-                apiKey = getRandomString(),
-                userKeys = mapOf(userKey to getRandomString())))
-
-        // and: Request object with JSON transfer value
-        val requestObject = RequestObject.getDefaultJsonRequestObject()
-        val requestTransferValue = objectMapper.readValue(requestObject.puts[0].value, TransferValue::class.java)
-
-        // when: POST cache endpoint is called with user-key path variable
-        val postResponse = prebidCacheApi.postCache(
-            requestObject,
-            userKeyHeader = null,
-            userKeyPathVariable = userKey,
-            userKeyQueryParameter = null)
+            userKeyHeader = userKey)
 
         // when: GET cache endpoint is called
         val getCacheResponse = BaseSpec.getPrebidCacheApi().getCache(postResponse.responses[0].uuid)
@@ -444,7 +405,6 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
@@ -454,8 +414,6 @@ class AuthenticationCacheSpec : ShouldSpec({
         // when: POST cache endpoint is called with x-pbc-user-key query parameter
         val postResponse = prebidCacheApi.postCache(
             requestObject,
-            userKeyHeader = null,
-            userKeyPathVariable = null,
             userKeyQueryParameter = userKey)
 
         // when: GET cache endpoint is called
@@ -475,26 +433,88 @@ class AuthenticationCacheSpec : ShouldSpec({
         }
     }
 
-    should("should prefer x-pbc-user-key header over x-pbc-user-key query parameter and user-key path-variable and throw exception when x-pbc-user-key has invalid value") {
+    should("should save JSON transfer value with user-key path variable when cache-write-secured is enabled") {
+        // given: Prebid Cache with api.cache-write-secured=true property and userKeys
+        val userKey = getRandomString()
+        val prebidCacheApi = BaseSpec.getPrebidCacheApi(
+            prebidCacheConfig.getBaseRedisConfig(
+                allowExternalUuid = true,
+                cacheWriteSecured = true,
+                userKeys = mapOf(userKey to getRandomString())))
+
+        // and: Request object with JSON transfer value
+        val requestObject = RequestObject.getDefaultJsonRequestObject()
+        val requestTransferValue = objectMapper.readValue(requestObject.puts[0].value, TransferValue::class.java)
+
+        // when: POST cache endpoint is called with user-key path variable
+        val postResponse = prebidCacheApi.postCache(
+            requestObject,
+            userKeyPathVariable = userKey)
+
+        // when: GET cache endpoint is called
+        val getCacheResponse = BaseSpec.getPrebidCacheApi().getCache(postResponse.responses[0].uuid)
+
+        // then: response content type is the same as request object type
+        getCacheResponse.contentType()?.contentType shouldBe "application"
+        getCacheResponse.contentType()?.contentSubtype shouldBe requestObject.puts[0].type.getValue()
+
+        // and: transfer value is returned
+        val responseTransferValue = objectMapper.readValue(getCacheResponse.bodyAsText(), TransferValue::class.java)
+
+        assertSoftly {
+            responseTransferValue.adm shouldBe requestTransferValue.adm
+            responseTransferValue.width shouldBe requestTransferValue.width
+            responseTransferValue.height shouldBe requestTransferValue.height
+        }
+    }
+
+    should("should prefer x-pbc-user-key header over x-pbc-user-key query parameter and user-key path-variable and throw exception when x-pbc-user-key header has invalid value") {
         // given: Prebid Cache with api.cache-write-secured=true property and user keys
         val userKey = getRandomString()
         val prebidCacheApi = BaseSpec.getPrebidCacheApi(
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
 
-        // when: POST cache endpoint is called
+        // when: POST cache endpoint is called with invalid x-pbc-user-key header and valid x-pbc-user-key query parameter and user-key path variable
+        val exception = shouldThrowExactly<ApiException> {
+            prebidCacheApi.postCache(
+                requestObject,
+                userKeyHeader = getRandomString(),
+                userKeyQueryParameter = userKey,
+                userKeyPathVariable = userKey)
+        }
+
+        // then: Unauthorized exception is thrown
+        assertSoftly {
+            exception.statusCode shouldBe UNAUTHORIZED.value()
+            exception.responseBody should beEmpty()
+        }
+    }
+
+    should("should prefer x-pbc-user-key query parameter over user-key path variable and throw exception when x-pbc-user-key query parameter has invalid value") {
+        // given: Prebid Cache with api.cache-write-secured=true property and user keys
+        val userKey = getRandomString()
+        val prebidCacheApi = BaseSpec.getPrebidCacheApi(
+            prebidCacheConfig.getBaseRedisConfig(
+                allowExternalUuid = true,
+                cacheWriteSecured = true,
+                userKeys = mapOf(userKey to getRandomString())))
+
+        // and: Request object with JSON transfer value
+        val requestObject = RequestObject.getDefaultJsonRequestObject()
+
+        // when: POST cache endpoint is called with invalid x-pbc-user-key query parameter and valid user-key path variable
         val exception = shouldThrowExactly<ApiException> {
             prebidCacheApi.postCache(
                 requestObject,
                 userKeyHeader = null,
-                userKeyPathVariable = null,
-                userKeyQueryParameter = null)
+                userKeyQueryParameter = getRandomString(),
+                userKeyPathVariable = userKey)
         }
 
         // then: Unauthorized exception is thrown
@@ -511,13 +531,12 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
 
-        // when: POST cache endpoint is called
+        // when: POST cache endpoint is called without user-key
         val exception = shouldThrowExactly<ApiException> {
             prebidCacheApi.postCache(
                 requestObject,
@@ -540,7 +559,6 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
@@ -569,7 +587,6 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
@@ -598,13 +615,12 @@ class AuthenticationCacheSpec : ShouldSpec({
             prebidCacheConfig.getBaseRedisConfig(
                 allowExternalUuid = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with JSON transfer value
         val requestObject = RequestObject.getDefaultJsonRequestObject()
 
-        // when: POST cache endpoint is called with uppercase values for x-pbc-user-key header, x-pbc-user-key path variable and user-key path variable
+        // when: POST cache endpoint is called with uppercase values for x-pbc-user-key header, x-pbc-user-key query parameter and user-key path variable
         val exception = shouldThrowExactly<ApiException> {
             prebidCacheApi.postCache(
                 requestObject,
@@ -628,13 +644,12 @@ class AuthenticationCacheSpec : ShouldSpec({
                 allowExternalUuid = true,
                 externalUuidSecured = true,
                 cacheWriteSecured = true,
-                apiKey = getRandomString(),
                 userKeys = mapOf(userKey to getRandomString())))
 
         // and: Request object with set payload transfer key
         val requestObject = RequestObject.getDefaultJsonRequestObject().apply { puts[0].key = getRandomUuid() }
 
-        // when: POST cache endpoint is x-pbc-user-key header, x-pbc-user-key request param and user-key path variable
+        // when: POST cache endpoint is called x-pbc-user-key header, x-pbc-user-key request param and user-key path variable
         val exception = shouldThrowExactly<ApiException> {
             prebidCacheApi.postCache(
                 requestObject,
